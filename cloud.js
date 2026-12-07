@@ -1,16 +1,19 @@
 /* Облачная версия сайта.
- * Публичная страница читает data.json с GitHub (работает всегда, без компьютера).
- * Админка сохраняет изменения в репозиторий GitHub через бесплатный ключ (токен),
- * который хранится только в браузере администратора.
+ * Публичная страница читает public.json с GitHub Pages (работает всегда).
+ * Полные данные админки лежат в ПРИВАТНОМ репозитории sportzal-data и доступны
+ * только по ключу GitHub, который хранится в браузере администратора.
  */
 (function () {
   'use strict';
 
   var CONFIG = {
     owner: 'ahmedalavov1-cpu',
-    repo: 'sportzal',
+    publicRepo: 'sportzal',
+    dataRepo: 'sportzal-data',
     branch: 'main',
     dataPath: 'data.json',
+    publicPath: 'public.json',
+    adminsPath: 'admins.json',
     imagesDir: 'images',
     maxAdmins: 100,
   };
@@ -39,7 +42,7 @@
     'Благоустройство территории',
   ];
 
-  var state = { db: null, loadedAt: 0 };
+  var state = { db: null, admins: [], loadedAt: 0, gateOpen: false };
 
   // -------------------------------------------------------------------------
   // Утилиты
@@ -104,8 +107,12 @@
     return btoa(binary);
   }
 
+  function pagesUrl(path) {
+    return new URL(path + '?v=' + Date.now(), location.href).href;
+  }
+
   // -------------------------------------------------------------------------
-  // Нормализация данных (как на сервере)
+  // Нормализация данных
   // -------------------------------------------------------------------------
 
   function normalizeDonation(input) {
@@ -232,6 +239,17 @@
     };
   }
 
+  function defaultDb() {
+    return normalizeDb({
+      project: { title: 'Строительство спортивного зала', currency: 'Рубль' },
+      categories: DEFAULT_CATEGORIES,
+      stages: DEFAULT_STAGES.map(function (title, i) {
+        return normalizeStage({ title: title, status: 'planned', percent: 0 }, i);
+      }),
+      admins: state.admins,
+    });
+  }
+
   function publicAdmin(admin) {
     return {
       id: admin.id,
@@ -294,6 +312,13 @@
     };
   }
 
+  function publicData(raw) {
+    if (raw && raw.stats && Array.isArray(raw.expenses) && Array.isArray(raw.donations)) {
+      return raw;
+    }
+    return publicPayload(normalizeDb(raw));
+  }
+
   function adminPayload(db, admin) {
     return {
       project: Object.assign({}, db.project),
@@ -304,14 +329,14 @@
       gallery: db.gallery.slice().sort(sortByDateDesc),
       stats: computeStats(db),
       me: publicAdmin(admin),
-      admins: admin.role === 'owner' ? db.admins.map(publicAdmin) : [publicAdmin(admin)],
+      admins: admin.role === 'owner' ? state.admins.map(publicAdmin) : [publicAdmin(admin)],
       maxAdmins: CONFIG.maxAdmins,
       passwordIsDefault: !!admin.isDefaultPassword,
     };
   }
 
   // -------------------------------------------------------------------------
-  // Пароли (PBKDF2-SHA256, Web Crypto)
+  // Пароли
   // -------------------------------------------------------------------------
 
   function subtle() {
@@ -405,10 +430,9 @@
   }
 
   function currentAdmin() {
-    if (!state.db) return null;
     var session = readSession();
     if (!session) return null;
-    return state.db.admins.filter(function (a) { return a.id === session.adminId; })[0] || null;
+    return state.admins.filter(function (a) { return a.id === session.adminId; })[0] || null;
   }
 
   function clearSession() {
@@ -416,9 +440,9 @@
   }
 
   async function login(username, password) {
-    await loadDb(true);
+    await loadAdmins(true);
     var name = normalizeUsername(username || 'admin');
-    var admin = state.db.admins.filter(function (a) { return a.username === name; })[0];
+    var admin = state.admins.filter(function (a) { return a.username === name; })[0];
     if (!admin || !(await checkPassword(password || '', admin))) {
       var err = new Error('Неверный логин или пароль');
       err.status = 401;
@@ -426,6 +450,7 @@
     }
     admin.lastLoginAt = nowIso();
     writeSession(admin);
+    await loadDb(false);
     return publicAdmin(admin);
   }
 
@@ -434,7 +459,7 @@
   }
 
   async function sessionInfo() {
-    await loadDb(false);
+    await loadAdmins(false);
     var admin = currentAdmin();
     if (!admin) return { authed: false };
     return { authed: true, admin: publicAdmin(admin) };
@@ -460,7 +485,7 @@
 
   function requireToken() {
     if (!getToken()) {
-      var err = new Error('Сначала подключите ключ GitHub — без него изменения не сохраняются.');
+      var err = new Error('Подключите ключ GitHub — без него данные админки закрыты.');
       err.status = 401;
       err.code = 'NO_TOKEN';
       throw err;
@@ -469,30 +494,27 @@
 
   function githubMessage(status, json) {
     if (status === 401) return 'Ключ GitHub неверный или истёк. Подключите новый ключ.';
-    if (status === 403) return 'У ключа нет прав на запись. Нужно право Contents: Read and write.';
-    if (status === 404) return 'Репозиторий или файл не найден. Проверьте, что ключ выдан для репозитория ' + CONFIG.owner + '/' + CONFIG.repo + '.';
+    if (status === 403) return 'У ключа нет прав на запись. Нужно право Contents: Read and write для обоих репозиториев.';
+    if (status === 404) return 'Репозиторий или файл не найден. Проверьте, что ключ выдан для ' + CONFIG.publicRepo + ' и ' + CONFIG.dataRepo + '.';
     if (status === 409) return 'Данные только что изменил другой администратор. Обновите страницу и повторите.';
     if (status === 422) return 'GitHub отклонил изменение. Обновите страницу и повторите.';
     if (json && json.message) return 'GitHub: ' + json.message;
     return 'Ошибка GitHub (HTTP ' + status + ')';
   }
 
-  async function github(path, options) {
+  async function github(repo, path, options) {
     requireToken();
     options = options || {};
     var headers = {
-      'Accept': 'application/vnd.github+json',
+      'Accept': options.accept || 'application/vnd.github+json',
       'Authorization': 'Bearer ' + getToken(),
       'X-GitHub-Api-Version': '2022-11-28',
     };
     if (options.body) headers['Content-Type'] = 'application/json';
-    if (options.headers) {
-      Object.keys(options.headers).forEach(function (k) { headers[k] = options.headers[k]; });
-    }
 
     var res;
     try {
-      res = await fetch('https://api.github.com' + path, {
+      res = await fetch('https://api.github.com/repos/' + CONFIG.owner + '/' + repo + '/contents/' + path, {
         method: options.method || 'GET',
         headers: headers,
         body: options.body,
@@ -502,6 +524,10 @@
       var netErr = new Error('Нет связи с GitHub. Проверьте интернет и повторите.');
       netErr.status = 0;
       throw netErr;
+    }
+
+    if (options.accept === 'application/vnd.github.raw' && res.ok) {
+      return res.text();
     }
 
     var json = null;
@@ -517,6 +543,37 @@
     return json;
   }
 
+  async function readFile(repo, path) {
+    var text = await github(repo, path + '?ref=' + CONFIG.branch, {
+      accept: 'application/vnd.github.raw',
+    });
+    try { return JSON.parse(text); } catch (err) { throw new Error('Файл данных повреждён: ' + path); }
+  }
+
+  async function writeFile(repo, path, text, message) {
+    var content = b64Utf8(text);
+    var lastError = null;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      var sha = null;
+      try {
+        var meta = await github(repo, path + '?ref=' + CONFIG.branch);
+        sha = meta && meta.sha;
+      } catch (err) {
+        if (err.status !== 404) throw err;
+      }
+      var body = { message: message, content: content, branch: CONFIG.branch };
+      if (sha) body.sha = sha;
+      try {
+        await github(repo, path, { method: 'PUT', body: JSON.stringify(body) });
+        return;
+      } catch (err) {
+        lastError = err;
+        if (err.status !== 409 && err.status !== 422) throw err;
+      }
+    }
+    throw lastError || new Error('Не удалось сохранить файл');
+  }
+
   async function validateToken(token) {
     var headers = {
       'Accept': 'application/vnd.github+json',
@@ -529,122 +586,93 @@
     }
     var user = await userRes.json();
 
-    var repoRes = await fetch('https://api.github.com/repos/' + CONFIG.owner + '/' + CONFIG.repo, {
-      headers: headers,
-      cache: 'no-store',
-    });
-    if (!repoRes.ok) {
-      throw new Error('Ключ не имеет доступа к репозиторию ' + CONFIG.owner + '/' + CONFIG.repo);
-    }
-    var repo = await repoRes.json();
-    if (repo.permissions && repo.permissions.push === false) {
-      throw new Error('У ключа нет права записи. Включите Contents: Read and write.');
+    var repos = [CONFIG.publicRepo, CONFIG.dataRepo];
+    for (var i = 0; i < repos.length; i++) {
+      var repoRes = await fetch('https://api.github.com/repos/' + CONFIG.owner + '/' + repos[i], {
+        headers: headers,
+        cache: 'no-store',
+      });
+      if (!repoRes.ok) {
+        throw new Error('Ключ не имеет доступа к репозиторию ' + repos[i] + '. Выберите оба репозитория: ' + repos.join(' и ') + '.');
+      }
+      var repo = await repoRes.json();
+      if (repo.permissions && repo.permissions.push === false) {
+        throw new Error('У ключа нет права записи в ' + repos[i] + '. Включите Contents: Read and write.');
+      }
     }
     return user.login;
   }
 
-  function pagesDataUrl() {
-    return new URL(CONFIG.dataPath + '?v=' + Date.now(), location.href).href;
-  }
-
-  async function fetchPagesData() {
-    var res = await fetch(pagesDataUrl(), { cache: 'no-store' });
-    if (!res.ok) throw new Error('Не удалось загрузить данные сайта (HTTP ' + res.status + ')');
+  async function loadAdmins(force) {
+    if (state.admins.length && !force) return state.admins;
     try {
-      return await res.json();
+      var res = await fetch(pagesUrl(CONFIG.adminsPath), { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var raw = await res.json();
+      state.admins = buildAdmins(Array.isArray(raw) ? { admins: raw } : raw);
     } catch (err) {
-      throw new Error('Файл данных повреждён');
+      if (state.db && state.db.admins.length) state.admins = state.db.admins;
     }
-  }
-
-  async function fetchRawData() {
-    var url = 'https://raw.githubusercontent.com/' + CONFIG.owner + '/' + CONFIG.repo + '/' +
-      CONFIG.branch + '/' + CONFIG.dataPath + '?v=' + Date.now();
-    var res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) throw new Error('Не удалось загрузить данные сайта (HTTP ' + res.status + ')');
-    try {
-      return await res.json();
-    } catch (err) {
-      throw new Error('Файл данных повреждён');
-    }
-  }
-
-  async function fetchFreshData() {
-    var res = await fetch(
-      'https://api.github.com/repos/' + CONFIG.owner + '/' + CONFIG.repo +
-        '/contents/' + CONFIG.dataPath + '?ref=' + CONFIG.branch,
-      {
-        headers: {
-          'Accept': 'application/vnd.github.raw',
-          'Authorization': 'Bearer ' + getToken(),
-          'X-GitHub-Api-Version': '2022-11-28',
-        },
-        cache: 'no-store',
-      }
-    );
-    if (!res.ok) {
-      var json = null;
-      try { json = await res.json(); } catch (err) { /* ignore */ }
-      var apiErr = new Error(githubMessage(res.status, json));
-      apiErr.status = res.status;
-      if (res.status === 401) clearToken();
-      throw apiErr;
-    }
-    var text = await res.text();
-    return JSON.parse(text);
+    return state.admins;
   }
 
   async function loadDb(forceFresh) {
     if (state.db && !forceFresh) return state.db;
+    if (!getToken()) {
+      var err = new Error('Подключите ключ GitHub — без него данные админки закрыты.');
+      err.status = 401;
+      err.code = 'NO_TOKEN';
+      throw err;
+    }
+
+    await loadAdmins(false);
     var raw;
-    if (getToken()) {
-      try {
-        raw = await fetchFreshData();
-      } catch (err) {
-        raw = await fetchPagesData().catch(function () { return fetchRawData(); });
-      }
-    } else {
-      raw = await fetchPagesData().catch(function () { return fetchRawData(); });
+    try {
+      raw = await readFile(CONFIG.dataRepo, CONFIG.dataPath);
+    } catch (err) {
+      if (err.status === 404) raw = defaultDb();
+      else throw err;
     }
     state.db = normalizeDb(raw);
+    if (state.admins.length) state.db.admins = state.admins;
+    else state.admins = state.db.admins;
     state.loadedAt = Date.now();
     return state.db;
+  }
+
+  async function saveAdmins() {
+    requireToken();
+    state.db && (state.db.admins = state.admins);
+    await writeFile(
+      CONFIG.publicRepo,
+      CONFIG.adminsPath,
+      JSON.stringify({ version: 1, updatedAt: nowIso(), admins: state.admins }, null, 2),
+      'Администраторы — ' + new Date().toLocaleString('ru-RU')
+    );
   }
 
   async function saveDb() {
     requireToken();
     if (!state.db) throw new Error('Данные ещё не загружены');
     state.db.project.updatedAt = nowIso();
-    var content = b64Utf8(JSON.stringify(state.db, null, 2));
+    state.db.admins = state.admins;
     var message = 'Обновление сайта — ' + new Date().toLocaleString('ru-RU');
-    var lastError = null;
 
-    for (var attempt = 0; attempt < 2; attempt++) {
-      var sha = null;
-      try {
-        var meta = await github(
-          '/repos/' + CONFIG.owner + '/' + CONFIG.repo + '/contents/' + CONFIG.dataPath + '?ref=' + CONFIG.branch
-        );
-        sha = meta && meta.sha;
-      } catch (err) {
-        if (err.status !== 404) throw err;
-      }
+    // 1) Полные данные — в приватный репозиторий (источник истины).
+    await writeFile(
+      CONFIG.dataRepo,
+      CONFIG.dataPath,
+      JSON.stringify(state.db, null, 2),
+      message
+    );
 
-      var body = { message: message, content: content, branch: CONFIG.branch };
-      if (sha) body.sha = sha;
-
-      try {
-        await github('/repos/' + CONFIG.owner + '/' + CONFIG.repo + '/contents/' + CONFIG.dataPath, {
-          method: 'PUT',
-          body: JSON.stringify(body),
-        });
-        return;
-      } catch (err) {
-        lastError = err;
-        if (err.status !== 409 && err.status !== 422) throw err;
-      }
-    }
-    throw lastError || new Error('Не удалось сохранить данные');
+    // 2) Публичный обезличенный отчёт — в публичный репозиторий.
+    await writeFile(
+      CONFIG.publicRepo,
+      CONFIG.publicPath,
+      JSON.stringify(publicPayload(state.db), null, 2),
+      message
+    );
   }
 
   async function uploadImage(dataUrl) {
@@ -654,26 +682,31 @@
 
     var ext = match[1] === 'jpeg' ? 'jpg' : match[1];
     var base64 = match[2];
-    var size = Math.floor(base64.length * 3 / 4);
+    var size = Math.floor((base64.length * 3) / 4);
     if (!size) throw new Error('Пустой файл');
     if (size > 8 * 1024 * 1024) throw new Error('Файл больше 8 МБ');
 
     var name = Date.now() + '-' + randomHex(6) + '.' + ext;
     var filePath = CONFIG.imagesDir + '/' + name;
-    await github('/repos/' + CONFIG.owner + '/' + CONFIG.repo + '/contents/' + filePath, {
-      method: 'PUT',
-      body: JSON.stringify({
-        message: 'Фото: ' + name,
-        content: base64,
-        branch: CONFIG.branch,
-      }),
-    });
-    return 'https://raw.githubusercontent.com/' + CONFIG.owner + '/' + CONFIG.repo + '/' +
+    var body = { message: 'Фото: ' + name, content: base64, branch: CONFIG.branch };
+
+    try {
+      await github(CONFIG.publicRepo, filePath, { method: 'PUT', body: JSON.stringify(body) });
+    } catch (err) {
+      if (err.status !== 422) throw err;
+      // Файл с таким именем уже существует — обновляем его по SHA.
+      var meta = await github(CONFIG.publicRepo, filePath + '?ref=' + CONFIG.branch);
+      if (!meta || !meta.sha) throw err;
+      body.sha = meta.sha;
+      await github(CONFIG.publicRepo, filePath, { method: 'PUT', body: JSON.stringify(body) });
+    }
+
+    return 'https://raw.githubusercontent.com/' + CONFIG.owner + '/' + CONFIG.publicRepo + '/' +
       CONFIG.branch + '/' + filePath;
   }
 
   // -------------------------------------------------------------------------
-  // API, совместимый с локальной админкой
+  // API
   // -------------------------------------------------------------------------
 
   function requireAuth() {
@@ -771,7 +804,7 @@
       me.hash = await hashPassword(next, me.salt, PBKDF2_ITERATIONS);
       me.iterations = PBKDF2_ITERATIONS;
       me.isDefaultPassword = next === '5646';
-      await saveDb();
+      await saveAdmins();
       writeSession(me);
       return { ok: true };
     }
@@ -791,9 +824,9 @@
         expenses: source.expenses,
         stages: source.stages,
         gallery: source.gallery,
-        admins: state.db.admins,
+        admins: state.admins,
       });
-      nextDb.admins = state.db.admins;
+      nextDb.admins = state.admins;
       state.db.project = nextDb.project;
       state.db.categories = nextDb.categories;
       state.db.donations = nextDb.donations;
@@ -823,22 +856,21 @@
       return { ok: true };
     }
 
-    // --- администраторы ---
     if (path === '/api/admin/admins') {
       var owner = requireAuth();
       requireOwner(owner);
       if (method === 'POST') {
-        if (state.db.admins.length >= CONFIG.maxAdmins) {
+        if (state.admins.length >= CONFIG.maxAdmins) {
           throw new Error('Достигнут лимит: ' + CONFIG.maxAdmins + ' администраторов');
         }
         var username = normalizeUsername(body.username);
         if (!isValidUsername(username)) throw new Error('Логин: 2–40 символов — буквы, цифры, точка, дефис или подчёркивание');
-        if (state.db.admins.some(function (a) { return a.username === username; })) throw new Error('Такой логин уже занят');
+        if (state.admins.some(function (a) { return a.username === username; })) throw new Error('Такой логин уже занят');
         var password = String(body.password || '');
         if (password.length < 4) throw new Error('Пароль должен быть не короче 4 символов');
         var created = await makeAdmin(username, body.name, password, 'admin');
-        state.db.admins.push(created);
-        await saveDb();
+        state.admins.push(created);
+        await saveAdmins();
         return { ok: true, admin: publicAdmin(created) };
       }
     }
@@ -847,7 +879,7 @@
     if (match) {
       var owner2 = requireAuth();
       requireOwner(owner2);
-      var target = state.db.admins.filter(function (a) { return a.id === match[1]; })[0];
+      var target = state.admins.filter(function (a) { return a.id === match[1]; })[0];
       if (!target) throw new Error('Администратор не найден');
 
       if (method === 'PUT') {
@@ -855,7 +887,7 @@
         if (Object.prototype.hasOwnProperty.call(body, 'username')) {
           var uname = normalizeUsername(body.username);
           if (!isValidUsername(uname)) throw new Error('Логин: 2–40 символов — буквы, цифры, точка, дефис или подчёркивание');
-          if (state.db.admins.some(function (a) { return a.id !== target.id && a.username === uname; })) throw new Error('Такой логин уже занят');
+          if (state.admins.some(function (a) { return a.id !== target.id && a.username === uname; })) throw new Error('Такой логин уже занят');
           target.username = uname;
         }
         if (body.password) {
@@ -866,20 +898,19 @@
           target.iterations = PBKDF2_ITERATIONS;
           target.isDefaultPassword = newPassword === '5646';
         }
-        await saveDb();
+        await saveAdmins();
         return { ok: true, admin: publicAdmin(target) };
       }
 
       if (method === 'DELETE') {
         if (target.role === 'owner') throw new Error('Нельзя удалить главного администратора');
         if (target.id === owner2.id) throw new Error('Нельзя удалить самого себя');
-        state.db.admins = state.db.admins.filter(function (a) { return a.id !== target.id; });
-        await saveDb();
+        state.admins = state.admins.filter(function (a) { return a.id !== target.id; });
+        await saveAdmins();
         return { ok: true };
       }
     }
 
-    // --- этапы: порядок ---
     if ((method === 'PUT' || method === 'POST') && path === '/api/admin/stages/reorder') {
       requireAuth();
       var ids = Array.isArray(body.ids) ? body.ids.map(function (v) { return str(v, 80); }) : [];
@@ -894,7 +925,6 @@
       return { ok: true, stages: state.db.stages };
     }
 
-    // --- коллекции ---
     match = /^\/api\/admin\/(donations|expenses|stages|gallery)(?:\/([^/]+))?$/.exec(path);
     if (match) {
       requireAuth();
@@ -976,7 +1006,7 @@
   }
 
   // -------------------------------------------------------------------------
-  // Интерфейс подключения ключа (только на странице админки)
+  // Интерфейс: ключ и экран блокировки
   // -------------------------------------------------------------------------
 
   var uiReady = false;
@@ -1010,7 +1040,7 @@
     banner.className = 'cloud-banner';
     banner.hidden = true;
     banner.innerHTML =
-      '<span id="cloudBannerText">Сохранение не подключено — изменения не сохранятся.</span>' +
+      '<span id="cloudBannerText">Ключ GitHub не подключён — сохранение недоступно.</span>' +
       '<button class="btn btn-sm" type="button" id="cloudBannerBtn">Подключить ключ</button>';
     var main = document.getElementById('tabContent');
     if (main && main.parentNode) main.parentNode.insertBefore(banner, main);
@@ -1031,6 +1061,41 @@
     if (keyBtn) keyBtn.textContent = has ? 'Ключ GitHub ✓' : 'Ключ GitHub';
   }
 
+  function showGate() {
+    state.gateOpen = true;
+    ensureUi();
+    var boot = document.getElementById('boot');
+    var login = document.getElementById('loginPage');
+    var app = document.getElementById('adminApp');
+    if (boot) boot.hidden = true;
+    if (login) login.hidden = true;
+    if (app) app.hidden = true;
+
+    var old = document.getElementById('cloudGate');
+    if (old) old.remove();
+    var gate = document.createElement('div');
+    gate.id = 'cloudGate';
+    gate.className = 'cloud-gate';
+    gate.innerHTML =
+      '<div class="cloud-gate-card">' +
+        '<div class="cloud-gate-icon">🔒</div>' +
+        '<h1>Админка закрыта</h1>' +
+        '<p>Полные данные (имена жертвователей, чеки, черновики) хранятся в приватном репозитории. ' +
+        'Подключите бесплатный ключ GitHub — он откроет админку на этом устройстве.</p>' +
+        '<button class="btn" type="button" id="cloudGateBtn">Подключить ключ GitHub</button>' +
+        '<p class="cloud-gate-note">Ключ хранится только в этом браузере. Посетители сайта его не видят.</p>' +
+        '<a class="cloud-gate-link" href="./">Открыть публичный сайт</a>' +
+      '</div>';
+    document.body.appendChild(gate);
+    document.getElementById('cloudGateBtn').addEventListener('click', function () { openTokenDialog(); });
+  }
+
+  function hideGate() {
+    state.gateOpen = false;
+    var gate = document.getElementById('cloudGate');
+    if (gate) gate.remove();
+  }
+
   function openTokenDialog() {
     var existing = document.getElementById('cloudTokenOverlay');
     if (existing) existing.remove();
@@ -1044,7 +1109,7 @@
         '<div class="modal-head">' +
           '<div>' +
             '<h3>Ключ для сохранения</h3>' +
-            '<p>Один раз подключите бесплатный ключ GitHub — и админка сможет сохранять данные без вашего компьютера.</p>' +
+            '<p>Бесплатный ключ GitHub открывает приватные данные админки и сохраняет изменения без вашего компьютера.</p>' +
           '</div>' +
           '<button class="modal-close" type="button" data-close>✕</button>' +
         '</div>' +
@@ -1052,13 +1117,13 @@
           '<ol class="cloud-steps">' +
             '<li>Откройте <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">создание ключа GitHub</a>.</li>' +
             '<li>Название: <b>sportzal-site</b>, срок: <b>1 год</b>.</li>' +
-            '<li>Repository access → <b>Only select repositories</b> → <b>' + CONFIG.repo + '</b>.</li>' +
+            '<li>Repository access → <b>Only select repositories</b> → выберите <b>' + CONFIG.publicRepo + '</b> и <b>' + CONFIG.dataRepo + '</b>.</li>' +
             '<li>Permissions → Repository permissions → <b>Contents</b> → <b>Read and write</b>.</li>' +
             '<li>Нажмите <b>Generate token</b> и скопируйте ключ.</li>' +
           '</ol>' +
           '<div class="field">' +
             '<label for="cloudTokenInput">Ключ GitHub</label>' +
-            '<input type="password" id="cloudTokenInput" placeholder="github_pat_..." autocomplete="off" spellcheck="false" value="' + (token ? '••••••••••••••••' : '') + '">' +
+            '<input type="password" id="cloudTokenInput" placeholder="github_pat_..." autocomplete="off" spellcheck="false">' +
             '<span class="hint">Ключ хранится только в этом браузере. Посетители сайта его не видят.</span>' +
           '</div>' +
           '<p class="login-error" id="cloudTokenError">' + (token ? 'Ключ уже подключён. Можно заменить или удалить.' : '') + '</p>' +
@@ -1084,10 +1149,7 @@
     var input = document.getElementById('cloudTokenInput');
     var errorEl = document.getElementById('cloudTokenError');
     var saveBtn = document.getElementById('cloudTokenSave');
-    if (token) {
-      input.value = '';
-      input.placeholder = 'Вставьте новый ключ, чтобы заменить';
-    }
+    if (token) input.placeholder = 'Вставьте новый ключ, чтобы заменить';
 
     var forget = document.getElementById('cloudTokenForget');
     if (forget) {
@@ -1095,6 +1157,7 @@
         clearToken();
         toast('Ключ удалён из этого браузера');
         overlay.remove();
+        location.reload();
       });
     }
 
@@ -1105,11 +1168,17 @@
       saveBtn.disabled = true;
       saveBtn.textContent = 'Проверяем…';
       try {
-        var login = await validateToken(value);
+        var loginName = await validateToken(value);
         setToken(value);
-        try { await loadDb(true); } catch (err) { /* данные подтянутся при следующем действии */ }
-        toast('Ключ сохранён. Теперь изменения будут сохраняться. Аккаунт: ' + login);
+        try {
+          await loadDb(true);
+        } catch (err) {
+          clearToken();
+          throw err;
+        }
+        toast('Ключ сохранён. Аккаунт: ' + loginName);
         overlay.remove();
+        if (state.gateOpen) location.reload();
       } catch (err) {
         errorEl.textContent = err.message || 'Не удалось проверить ключ';
       } finally {
@@ -1140,6 +1209,7 @@
     loadDb: loadDb,
     normalizeDb: normalizeDb,
     publicPayload: publicPayload,
+    publicData: publicData,
     adminPayload: adminPayload,
     computeStats: computeStats,
     exportData: exportData,
@@ -1148,6 +1218,8 @@
     clearToken: clearToken,
     validateToken: validateToken,
     openTokenDialog: openTokenDialog,
-    dataUrl: pagesDataUrl,
+    showGate: showGate,
+    hideGate: hideGate,
+    dataUrl: function () { return pagesUrl(CONFIG.publicPath); },
   };
 })();

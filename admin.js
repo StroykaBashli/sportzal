@@ -971,6 +971,10 @@
   });
 
   async function init() {
+    if (!window.SZCloud.getToken()) {
+      window.SZCloud.showGate();
+      return;
+    }
     try {
       var session = await window.SZCloud.session();
       if (!session.authed) {

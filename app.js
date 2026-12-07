@@ -21,7 +21,8 @@
     try {
       var res = await fetch(window.SZCloud.dataUrl(), { cache: 'no-store' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
-      data = window.SZCloud.publicPayload(window.SZCloud.normalizeDb(await res.json()));
+      data = window.SZCloud.publicData(await res.json());
+      if (!data.stats) data = window.SZCloud.publicPayload(window.SZCloud.normalizeDb(data));
       render();
     } catch (err) {
       console.error('Не удалось загрузить данные:', err);

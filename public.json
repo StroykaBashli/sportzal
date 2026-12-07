@@ -72,19 +72,17 @@
     }
   ],
   "gallery": [],
-  "admins": [
-    {
-      "id": "6f4667f3-3b02-4989-ab77-74c93d6faead",
-      "username": "admin",
-      "name": "Администратор",
-      "role": "owner",
-      "salt": "dbb813f2f76e87b3b2c7eb5deb0d3309",
-      "hash": "73841928d0caaec78622a7d02f099f7ed1281594d83f44a2384cb1e796190681",
-      "iterations": 150000,
-      "algo": "pbkdf2-sha256",
-      "isDefaultPassword": true,
-      "createdAt": "2026-12-07T20:58:44.731Z",
-      "lastLoginAt": "2026-12-07T22:32:23.963Z"
-    }
-  ]
+  "stats": {
+    "collected": 0,
+    "spent": 0,
+    "balance": 0,
+    "goal": 0,
+    "progress": 0,
+    "donationsCount": 0,
+    "expensesCount": 0,
+    "stagesDone": 0,
+    "stagesTotal": 7,
+    "byCategory": [],
+    "lastUpdated": "2026-12-07T22:35:30.229Z"
+  }
 }
