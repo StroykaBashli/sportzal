@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-07T22:51:40.461Z",
+  "admins": [
+    {
+      "id": "6f4667f3-3b02-4989-ab77-74c93d6faead",
+      "username": "admin",
+      "name": "Администратор",
+      "role": "owner",
+      "salt": "dbb813f2f76e87b3b2c7eb5deb0d3309",
+      "hash": "73841928d0caaec78622a7d02f099f7ed1281594d83f44a2384cb1e796190681",
+      "iterations": 150000,
+      "algo": "pbkdf2-sha256",
+      "isDefaultPassword": true,
+      "createdAt": "2026-12-07T20:58:44.731Z",
+      "lastLoginAt": "2026-12-07T22:51:39.749Z"
+    }
+  ]
+}

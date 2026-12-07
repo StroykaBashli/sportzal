@@ -10,7 +10,7 @@
   // Это позволяет сменить имя аккаунта GitHub без правки кода.
   function detectOwner() {
     var match = /^([a-z0-9-]+)\.github\.io$/i.exec(String(location.hostname || ''));
-    return match ? match[1] : 'ahmedalavov1-cpu';
+    return match ? match[1] : 'stroykabashli';
   }
 
   var CONFIG = {
@@ -457,7 +457,6 @@
     }
     admin.lastLoginAt = nowIso();
     writeSession(admin);
-    await loadDb(false);
     return publicAdmin(admin);
   }
 
@@ -492,7 +491,7 @@
 
   function requireToken() {
     if (!getToken()) {
-      var err = new Error('Подключите ключ GitHub — без него данные админки закрыты.');
+      var err = new Error('Подключите ключ GitHub — без него нельзя сохранять изменения и видеть полные данные.');
       err.status = 401;
       err.code = 'NO_TOKEN';
       throw err;
@@ -612,9 +611,10 @@
 
   async function loadAdmins(force) {
     if (state.admins.length && !force) return state.admins;
-    if (!getToken()) return state.admins;
     try {
-      var raw = await readFile(CONFIG.dataRepo, CONFIG.adminsPath);
+      var res = await fetch(pagesUrl(CONFIG.adminsPath), { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var raw = await res.json();
       state.admins = buildAdmins(Array.isArray(raw) ? { admins: raw } : raw);
     } catch (err) {
       if (state.db && state.db.admins.length) state.admins = state.db.admins;
@@ -625,7 +625,7 @@
   async function loadDb(forceFresh) {
     if (state.db && !forceFresh) return state.db;
     if (!getToken()) {
-      var err = new Error('Подключите ключ GitHub — без него данные админки закрыты.');
+      var err = new Error('Подключите ключ GitHub — без него нельзя сохранять изменения и видеть полные данные.');
       err.status = 401;
       err.code = 'NO_TOKEN';
       throw err;
@@ -650,7 +650,7 @@
     requireToken();
     state.db && (state.db.admins = state.admins);
     await writeFile(
-      CONFIG.dataRepo,
+      CONFIG.publicRepo,
       CONFIG.adminsPath,
       JSON.stringify({ version: 1, updatedAt: nowIso(), admins: state.admins }, null, 2),
       'Администраторы — ' + new Date().toLocaleString('ru-RU')
@@ -748,6 +748,26 @@
     var method = (options.method || 'GET').toUpperCase();
     var body = options.body || {};
     var match;
+
+    if (method === 'GET' && path === '/api/admin/data' && !getToken()) {
+      var readOnlyAdmin = requireAuth();
+      var readOnlyRaw = await fetchPagesData();
+      var readOnly = publicData(readOnlyRaw);
+      return {
+        project: Object.assign({}, readOnly.project),
+        categories: (readOnly.categories || []).slice(),
+        donations: (readOnly.donations || []).slice(),
+        expenses: (readOnly.expenses || []).slice(),
+        stages: (readOnly.stages || []).map(function (st) { return Object.assign({}, st); }),
+        gallery: (readOnly.gallery || []).slice(),
+        stats: readOnly.stats,
+        me: publicAdmin(readOnlyAdmin),
+        admins: [publicAdmin(readOnlyAdmin)],
+        maxAdmins: CONFIG.maxAdmins,
+        passwordIsDefault: !!readOnlyAdmin.isDefaultPassword,
+        readOnly: true,
+      };
+    }
 
     await loadDb(false);
 
@@ -1041,17 +1061,6 @@
       actions.insertBefore(keyBtn, logout || null);
     }
 
-    var banner = document.createElement('div');
-    banner.id = 'cloudBanner';
-    banner.className = 'cloud-banner';
-    banner.hidden = true;
-    banner.innerHTML =
-      '<span id="cloudBannerText">Ключ GitHub не подключён — сохранение недоступно.</span>' +
-      '<button class="btn btn-sm" type="button" id="cloudBannerBtn">Подключить ключ</button>';
-    var main = document.getElementById('tabContent');
-    if (main && main.parentNode) main.parentNode.insertBefore(banner, main);
-    document.getElementById('cloudBannerBtn').addEventListener('click', function () { openTokenDialog(); });
-
     document.addEventListener('sz-token-change', updateTokenUi);
     var observer = new MutationObserver(updateTokenUi);
     observer.observe(app, { attributes: true, attributeFilter: ['hidden'] });
@@ -1059,12 +1068,9 @@
   }
 
   function updateTokenUi() {
-    var banner = document.getElementById('cloudBanner');
     var keyBtn = document.getElementById('cloudKeyBtn');
-    if (!banner) return;
-    var has = !!getToken();
-    banner.hidden = has;
-    if (keyBtn) keyBtn.textContent = has ? 'Ключ GitHub ✓' : 'Ключ GitHub';
+    if (!keyBtn) return;
+    keyBtn.textContent = getToken() ? 'Ключ GitHub ✓' : 'Ключ GitHub';
   }
 
   function showGate() {
@@ -1184,7 +1190,7 @@
         }
         toast('Ключ сохранён. Аккаунт: ' + loginName);
         overlay.remove();
-        if (state.gateOpen) location.reload();
+        location.reload();
       } catch (err) {
         errorEl.textContent = err.message || 'Не удалось проверить ключ';
       } finally {

@@ -27,6 +27,7 @@
       return await window.SZCloud.api(path, options);
     } catch (err) {
       if (err.status === 401) showLogin();
+      if (err.code === 'NO_TOKEN') window.SZCloud.openTokenDialog();
       throw err;
     }
   }
@@ -971,10 +972,6 @@
   });
 
   async function init() {
-    if (!window.SZCloud.getToken()) {
-      window.SZCloud.showGate();
-      return;
-    }
     try {
       var session = await window.SZCloud.session();
       if (!session.authed) {
