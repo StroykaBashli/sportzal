@@ -543,6 +543,20 @@
     return user.login;
   }
 
+  function pagesDataUrl() {
+    return new URL(CONFIG.dataPath + '?v=' + Date.now(), location.href).href;
+  }
+
+  async function fetchPagesData() {
+    var res = await fetch(pagesDataUrl(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('Не удалось загрузить данные сайта (HTTP ' + res.status + ')');
+    try {
+      return await res.json();
+    } catch (err) {
+      throw new Error('Файл данных повреждён');
+    }
+  }
+
   async function fetchRawData() {
     var url = 'https://raw.githubusercontent.com/' + CONFIG.owner + '/' + CONFIG.repo + '/' +
       CONFIG.branch + '/' + CONFIG.dataPath + '?v=' + Date.now();
@@ -587,10 +601,10 @@
       try {
         raw = await fetchFreshData();
       } catch (err) {
-        raw = await fetchRawData();
+        raw = await fetchPagesData().catch(function () { return fetchRawData(); });
       }
     } else {
-      raw = await fetchRawData();
+      raw = await fetchPagesData().catch(function () { return fetchRawData(); });
     }
     state.db = normalizeDb(raw);
     state.loadedAt = Date.now();
@@ -1093,6 +1107,7 @@
       try {
         var login = await validateToken(value);
         setToken(value);
+        try { await loadDb(true); } catch (err) { /* данные подтянутся при следующем действии */ }
         toast('Ключ сохранён. Теперь изменения будут сохраняться. Аккаунт: ' + login);
         overlay.remove();
       } catch (err) {
@@ -1133,9 +1148,6 @@
     clearToken: clearToken,
     validateToken: validateToken,
     openTokenDialog: openTokenDialog,
-    dataUrl: function () {
-      return 'https://raw.githubusercontent.com/' + CONFIG.owner + '/' + CONFIG.repo + '/' +
-        CONFIG.branch + '/' + CONFIG.dataPath + '?v=' + Date.now();
-    },
+    dataUrl: pagesDataUrl,
   };
 })();
