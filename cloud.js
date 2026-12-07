@@ -605,10 +605,9 @@
 
   async function loadAdmins(force) {
     if (state.admins.length && !force) return state.admins;
+    if (!getToken()) return state.admins;
     try {
-      var res = await fetch(pagesUrl(CONFIG.adminsPath), { cache: 'no-store' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      var raw = await res.json();
+      var raw = await readFile(CONFIG.dataRepo, CONFIG.adminsPath);
       state.admins = buildAdmins(Array.isArray(raw) ? { admins: raw } : raw);
     } catch (err) {
       if (state.db && state.db.admins.length) state.admins = state.db.admins;
@@ -644,7 +643,7 @@
     requireToken();
     state.db && (state.db.admins = state.admins);
     await writeFile(
-      CONFIG.publicRepo,
+      CONFIG.dataRepo,
       CONFIG.adminsPath,
       JSON.stringify({ version: 1, updatedAt: nowIso(), admins: state.admins }, null, 2),
       'Администраторы — ' + new Date().toLocaleString('ru-RU')
