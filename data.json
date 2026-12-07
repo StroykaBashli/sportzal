@@ -8,7 +8,7 @@
     "address": "",
     "contact": "",
     "showDonors": false,
-    "updatedAt": "2026-12-07T22:34:19.576Z"
+    "updatedAt": "2026-12-07T22:35:30.229Z"
   },
   "categories": [
     "Материалы",
@@ -22,15 +22,15 @@
   "expenses": [],
   "stages": [
     {
-      "id": "ef13038a-ae2a-4c04-8953-80f9784eefdc",
-      "title": "Возведение стен и перекрытий",
+      "id": "d8543632-977e-4322-8bdb-0e1347e89cba",
+      "title": "Подготовка участка и фундамент",
       "status": "planned",
       "percent": 0,
       "note": ""
     },
     {
-      "id": "d8543632-977e-4322-8bdb-0e1347e89cba",
-      "title": "Подготовка участка и фундамент",
+      "id": "ef13038a-ae2a-4c04-8953-80f9784eefdc",
+      "title": "Возведение стен и перекрытий",
       "status": "planned",
       "percent": 0,
       "note": ""
