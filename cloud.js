@@ -866,7 +866,7 @@
     }
 
     // --- этапы: порядок ---
-    if (method === 'PUT' && path === '/api/admin/stages/reorder') {
+    if ((method === 'PUT' || method === 'POST') && path === '/api/admin/stages/reorder') {
       requireAuth();
       var ids = Array.isArray(body.ids) ? body.ids.map(function (v) { return str(v, 80); }) : [];
       if (!ids.length) throw new Error('Не передан порядок этапов');
