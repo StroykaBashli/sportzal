@@ -8,7 +8,7 @@
     "address": "",
     "contact": "",
     "showDonors": false,
-    "updatedAt": "2026-12-07T22:34:03.503Z"
+    "updatedAt": "2026-12-07T22:34:13.644Z"
   },
   "categories": [
     "Материалы",
@@ -71,7 +71,14 @@
       "note": ""
     }
   ],
-  "gallery": [],
+  "gallery": [
+    {
+      "id": "4e3ed39d-e6b6-428d-8df5-19951dbfeaef",
+      "src": "https://raw.githubusercontent.com/ahmedalavov1-cpu/sportzal/main/images/1796682852224-cfb7b68a0e5f.jpg",
+      "caption": "ТЕСТ ФОТО",
+      "date": "2026-12-08"
+    }
+  ],
   "admins": [
     {
       "id": "6f4667f3-3b02-4989-ab77-74c93d6faead",
