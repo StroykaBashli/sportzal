@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Строительство спортивного зала — отчёт о сборе и расходах</title>
+  <meta name="description" content="Открытый отчёт о народном сборе на строительство спортивного зала: сколько собрано, куда и сколько потрачено, ход работ и фотографии.">
+  <meta name="theme-color" content="#0f766e">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%97%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./">
+        <span class="brand-mark">🏗</span>
+        <span>
+          <span id="headerTitle">Спортзал</span>
+          <small>Отчёт о строительстве</small>
+        </span>
+      </a>
+      <nav class="site-nav">
+        <a href="#progress">Ход работ</a>
+        <a href="#expenses">Расходы</a>
+        <a href="#donations">Поступления</a>
+        <a href="#gallery">Фото</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <div class="hero-badge">
+        <span class="dot"></span>
+        <span>Народный сбор</span>
+        <span id="heroUpdated"></span>
+      </div>
+      <h1 id="heroTitle">Строительство спортивного зала</h1>
+      <p class="hero-subtitle" id="heroSubtitle">Открытый отчёт: сколько собрано, куда потрачено и что уже сделано.</p>
+
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <span>Собрано</span>
+          <strong class="tnum" id="statCollected">0</strong>
+        </div>
+        <div class="hero-stat">
+          <span>Потрачено</span>
+          <strong class="tnum" id="statSpent">0</strong>
+        </div>
+        <div class="hero-stat" id="balanceCard">
+          <span>Остаток</span>
+          <strong class="tnum" id="statBalance">0</strong>
+        </div>
+      </div>
+
+      <div class="goal-block" id="goalBlock" hidden>
+        <div class="goal-meta">
+          <span>Цель сбора: <b id="goalValue">—</b></span>
+          <span class="percent" id="goalPercent">0%</span>
+        </div>
+        <div class="bar"><i id="goalBar"></i></div>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <section class="section" id="about" hidden>
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2>О проекте</h2>
+            <p>Для чего собираем деньги и на каких условиях</p>
+          </div>
+        </div>
+        <p class="about-text" id="aboutText"></p>
+        <div id="aboutMeta" class="muted small" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <section class="section" id="progress">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2><span class="emoji">🛠️</span>Ход работ</h2>
+            <p>Что уже сделано и что запланировано</p>
+          </div>
+          <div class="section-total" id="progressTotal">Этапы</div>
+        </div>
+
+        <div class="panel progress-summary">
+          <div class="big-percent" id="progressPercent">0%</div>
+          <div class="info">
+            <strong id="progressLabel">Готовность объекта</strong>
+            <p id="progressHint">Этапы работ будут появляться по мере продвижения стройки.</p>
+            <div class="bar"><i id="progressBar"></i></div>
+          </div>
+        </div>
+
+        <div class="timeline" id="timeline"></div>
+      </div>
+    </section>
+
+    <section class="section" id="expenses">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2><span class="emoji">🧾</span>Куда ушли деньги</h2>
+            <p>Каждая трата — с датой, назначением и суммой</p>
+          </div>
+          <div class="section-total">Всего: <b id="expensesTotal">0</b></div>
+        </div>
+
+        <div class="expense-summary" id="expenseSummary">
+          <div class="panel donut-card">
+            <div class="donut-wrap">
+              <div class="donut" id="donut">
+                <div class="donut-center">
+                  <span>Потрачено</span>
+                  <b id="donutTotal">0</b>
+                </div>
+              </div>
+            </div>
+            <div class="legend" id="legend"></div>
+          </div>
+          <div class="panel category-list-card">
+            <h3>Расходы по категориям</h3>
+            <div class="category-bars" id="categoryBars"></div>
+          </div>
+        </div>
+
+        <div class="table-card panel">
+          <div class="table-toolbar" id="expenseFilters"></div>
+          <table class="data responsive">
+            <thead>
+              <tr>
+                <th>Дата</th>
+                <th>Категория</th>
+                <th>На что</th>
+                <th style="text-align:right">Сумма</th>
+                <th>Чек</th>
+              </tr>
+            </thead>
+            <tbody id="expenseRows">
+              <tr><td colspan="5" class="table-empty">Загрузка…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="donations">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2><span class="emoji">🤝</span>Кто и сколько сдал</h2>
+            <p id="donationsHint">Все поступления в общую кассу</p>
+          </div>
+          <div class="section-total">Всего: <b id="donationsTotal">0</b></div>
+        </div>
+
+        <div class="table-card panel">
+          <table class="data responsive">
+            <thead>
+              <tr>
+                <th>Дата</th>
+                <th>Имя</th>
+                <th>Комментарий</th>
+                <th style="text-align:right">Сумма</th>
+              </tr>
+            </thead>
+            <tbody id="donationRows">
+              <tr><td colspan="4" class="table-empty">Загрузка…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="gallery" hidden>
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <h2><span class="emoji">📸</span>Фотографии</h2>
+            <p>Как выглядит стройка и что уже готово</p>
+          </div>
+          <div class="section-total" id="galleryCount"></div>
+        </div>
+        <div class="gallery" id="galleryGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <div>
+        <div class="brand">
+          <span class="brand-mark">🏗</span>
+          <span>
+            <span id="footerTitle">Спортзал</span>
+            <small>Открытый отчёт о строительстве</small>
+          </span>
+        </div>
+        <p id="footerContact"></p>
+      </div>
+      <div class="footer-right">
+        <span>Последнее обновление: <b id="footerUpdated">—</b></span>
+        <span>Сайт обновляется администратором вручную</span>
+        <a class="admin-link" href="admin.html">Вход для администратора</a>
+      </div>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" hidden>
+    <button class="lightbox-close" id="lightboxClose" aria-label="Закрыть">✕</button>
+    <img id="lightboxImg" alt="">
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+  </div>
+
+  <noscript>
+    <div style="padding:20px;text-align:center;background:#fff;border-top:1px solid #e2e8f0">
+      Для отображения отчёта включите JavaScript в браузере.
+    </div>
+  </noscript>
+
+  <script src="common.js"></script>
+  <script src="cloud.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+{
+  "project": {
+    "title": "Строительство спортивного зала",
+    "subtitle": "Народный сбор: вместе строим место для спорта",
+    "description": "Мы строим спортивный зал на собранные с людей средства. На этой странице открыто публикуем, сколько денег собрано, на что и сколько потрачено, а также ход работ. Все чеки и фотографии доступны для просмотра.",
+    "goal": 0,
+    "currency": "Рубль",
+    "address": "",
+    "contact": "",
+    "showDonors": false,
+    "updatedAt": "2026-12-07T21:06:25.969Z"
+  },
+  "categories": [
+    "Материалы",
+    "Строительные работы",
+    "Техника и инструмент",
+    "Транспорт",
+    "Оборудование",
+    "Прочее"
+  ],
+  "donations": [],
+  "expenses": [],
+  "stages": [
+    {
+      "id": "d8543632-977e-4322-8bdb-0e1347e89cba",
+      "title": "Подготовка участка и фундамент",
+      "status": "planned",
+      "percent": 0,
+      "note": ""
+    },
+    {
+      "id": "ef13038a-ae2a-4c04-8953-80f9784eefdc",
+      "title": "Возведение стен и перекрытий",
+      "status": "planned",
+      "percent": 0,
+      "note": ""
+    },
+    {
+      "id": "267da88d-bc1b-4fd2-b64c-19224e1bb96d",
+      "title": "Кровля",
+      "status": "planned",
+      "percent": 0,
+      "note": ""
+    },
+    {
+      "id": "ebf463fa-99d3-4b04-835f-e69c892028b0",
+      "title": "Инженерные сети (электрика, вода, вентиляция)",
+      "status": "planned",
+      "percent": 0,
+      "note": ""
+    },
+    {
+      "id": "96295c14-aff9-446b-8656-269786b6b4a0",
+      "title": "Внутренняя отделка",
+      "status": "planned",
+      "percent": 0,
+      "note": ""
+    },
+    {
+      "id": "3054b3a2-5e7a-4d25-8d11-50c6fb1656dd",
+      "title": "Спортивное оборудование",
+      "status": "planned",
+      "percent": 0,
+      "note": ""
+    },
+    {
+      "id": "3a9fb8d0-22b9-476f-86e2-5308640bfa6b",
+      "title": "Благоустройство территории",
+      "status": "planned",
+      "percent": 0,
+      "note": ""
+    }
+  ],
+  "gallery": [],
+  "admins": [
+    {
+      "id": "6f4667f3-3b02-4989-ab77-74c93d6faead",
+      "username": "admin",
+      "name": "Администратор",
+      "role": "owner",
+      "salt": "dbb813f2f76e87b3b2c7eb5deb0d3309",
+      "hash": "73841928d0caaec78622a7d02f099f7ed1281594d83f44a2384cb1e796190681",
+      "isDefaultPassword": true,
+      "createdAt": "2026-12-07T20:58:44.731Z",
+      "lastLoginAt": "2026-12-07T21:50:52.740Z",
+      "iterations": 150000,
+      "algo": "pbkdf2-sha256"
+    }
+  ]
+}

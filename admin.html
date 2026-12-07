@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Админка — отчёт о строительстве</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%99%EF%B8%8F%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="admin">
+
+  <div id="boot" class="login-page">
+    <div class="login-card" style="text-align:center">
+      <div class="brand">
+        <span class="brand-mark">🏗</span>
+        <span>Отчёт о строительстве<small>Панель администратора</small></span>
+      </div>
+      <p class="muted" style="margin-top:16px">Проверяем вход…</p>
+    </div>
+  </div>
+
+  <div id="loginPage" class="login-page" hidden>
+    <form class="login-card" id="loginForm" autocomplete="on">
+      <div class="brand">
+        <span class="brand-mark">🏗</span>
+        <span>Отчёт о строительстве<small>Панель администратора</small></span>
+      </div>
+      <h1>Вход в админку</h1>
+      <p class="login-sub">Введите свой логин и пароль администратора</p>
+      <div class="field">
+        <label for="loginUsername">Логин</label>
+        <input type="text" id="loginUsername" autocomplete="username" value="admin" autocapitalize="none" spellcheck="false" required autofocus>
+      </div>
+      <div class="field">
+        <label for="loginPassword">Пароль</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" required>
+      </div>
+      <button class="btn" type="submit" id="loginBtn">Войти</button>
+      <p class="login-error" id="loginError"></p>
+      <p class="login-note">Публичная страница открыта без пароля: <a href="./">перейти на сайт</a></p>
+    </form>
+  </div>
+
+  <div id="adminApp" hidden>
+    <header class="admin-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="admin.html">
+          <span class="brand-mark">⚙️</span>
+          <span>
+            Админка
+            <small id="adminProjectName">Отчёт о строительстве</small>
+          </span>
+        </a>
+        <div class="admin-actions">
+          <span class="admin-who" id="adminWho"></span>
+          <a class="btn btn-ghost btn-sm" href="./" target="_blank" rel="noopener">Открыть сайт ↗</a>
+          <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Выйти</button>
+        </div>
+      </div>
+      <div class="wrap">
+        <nav class="admin-tabs" id="tabs">
+          <button class="tab-btn active" data-tab="overview" type="button">Обзор</button>
+          <button class="tab-btn" data-tab="donations" type="button">Поступления</button>
+          <button class="tab-btn" data-tab="expenses" type="button">Расходы</button>
+          <button class="tab-btn" data-tab="stages" type="button">Ход работ</button>
+          <button class="tab-btn" data-tab="gallery" type="button">Фото</button>
+          <button class="tab-btn" data-tab="settings" type="button">Настройки</button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap admin-main" id="tabContent"></main>
+  </div>
+
+  <div id="modalRoot"></div>
+  <div id="toast" class="toast"></div>
+
+  <script src="common.js"></script>
+  <script src="cloud.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
