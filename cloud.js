@@ -118,6 +118,16 @@
     return new URL(path + '?v=' + Date.now(), location.href).href;
   }
 
+  async function fetchPagesData() {
+    var res = await fetch(pagesUrl(CONFIG.publicPath), { cache: 'no-store' });
+    if (!res.ok) throw new Error('Не удалось загрузить данные сайта (HTTP ' + res.status + ')');
+    try {
+      return await res.json();
+    } catch (err) {
+      throw new Error('Файл данных повреждён');
+    }
+  }
+
   // -------------------------------------------------------------------------
   // Нормализация данных
   // -------------------------------------------------------------------------
