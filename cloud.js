@@ -220,7 +220,7 @@
 
     return {
       project: {
-        title: str(p.title, 150) || 'Строительство спортивного зала',
+        title: str(p.title, 150) || 'Stroybashly',
         subtitle: str(p.subtitle, 250),
         description: str(p.description, 4000),
         goal: num(p.goal),
@@ -241,7 +241,7 @@
 
   function defaultDb() {
     return normalizeDb({
-      project: { title: 'Строительство спортивного зала', currency: 'Рубль' },
+      project: { title: 'Stroybashly', currency: 'Рубль' },
       categories: DEFAULT_CATEGORIES,
       stages: DEFAULT_STAGES.map(function (title, i) {
         return normalizeStage({ title: title, status: 'planned', percent: 0 }, i);
@@ -759,7 +759,7 @@
       });
       if (Object.prototype.hasOwnProperty.call(body, 'goal')) state.db.project.goal = num(body.goal);
       if (Object.prototype.hasOwnProperty.call(body, 'showDonors')) state.db.project.showDonors = !!body.showDonors;
-      if (!state.db.project.title) state.db.project.title = 'Строительство спортивного зала';
+      if (!state.db.project.title) state.db.project.title = 'Stroybashly';
       if (!state.db.project.currency) state.db.project.currency = 'сом';
       touch();
       await saveDb();
