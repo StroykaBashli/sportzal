@@ -6,8 +6,15 @@
 (function () {
   'use strict';
 
+  // Владелец определяется по адресу сайта: <owner>.github.io.
+  // Это позволяет сменить имя аккаунта GitHub без правки кода.
+  function detectOwner() {
+    var match = /^([a-z0-9-]+)\.github\.io$/i.exec(String(location.hostname || ''));
+    return match ? match[1] : 'ahmedalavov1-cpu';
+  }
+
   var CONFIG = {
-    owner: 'ahmedalavov1-cpu',
+    owner: detectOwner(),
     publicRepo: 'sportzal',
     dataRepo: 'sportzal-data',
     branch: 'main',
