@@ -8,7 +8,7 @@
     "address": "",
     "contact": "",
     "showDonors": false,
-    "updatedAt": "2026-12-07T22:32:31.781Z"
+    "updatedAt": "2026-12-07T22:32:37.586Z"
   },
   "categories": [
     "Материалы",
@@ -18,7 +18,15 @@
     "Оборудование",
     "Прочее"
   ],
-  "donations": [],
+  "donations": [
+    {
+      "id": "3f901149-6335-44d4-8e07-5711a4576f95",
+      "date": "2026-12-08",
+      "name": "ТЕСТ",
+      "amount": 1,
+      "note": ""
+    }
+  ],
   "expenses": [],
   "stages": [
     {
