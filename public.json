@@ -8,7 +8,7 @@
     "address": "",
     "contact": "",
     "showDonors": false,
-    "updatedAt": "2026-12-07T22:47:34.339Z"
+    "updatedAt": "2026-12-07T22:47:42.793Z"
   },
   "categories": [
     "Материалы",
@@ -71,14 +71,7 @@
       "note": ""
     }
   ],
-  "gallery": [
-    {
-      "id": "3ff0a8eb-6df0-4fd4-87f6-d59e22f70973",
-      "src": "https://raw.githubusercontent.com/ahmedalavov1-cpu/sportzal/main/images/1796683652930-0071e5148c50.jpg",
-      "caption": "ТЕСТ ПРИВАТНОСТИ",
-      "date": "2026-12-08"
-    }
-  ],
+  "gallery": [],
   "stats": {
     "collected": 0,
     "spent": 0,
@@ -90,6 +83,6 @@
     "stagesDone": 0,
     "stagesTotal": 7,
     "byCategory": [],
-    "lastUpdated": "2026-12-07T22:47:34.339Z"
+    "lastUpdated": "2026-12-07T22:47:42.793Z"
   }
 }
